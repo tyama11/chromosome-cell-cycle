@@ -1,4 +1,4 @@
-import { CELL_PHASES, getDnaAmountAt } from "./phases.js";
+import { CELL_PHASES, DNA_DROP_AT, getDnaAmountAt } from "./phases.js";
 
 export interface RenderOptions {
   readonly progress: number;
@@ -40,9 +40,9 @@ export function renderCellCycle(
   const cy = height / 2;
   const baseRadius = Math.min(width, height) * 0.34;
 
-  // 細胞質分裂のくびれ・分離進行度
-  const cytoT = easeInOut(phaseProgress(progress, 0.88, 1.0));
-  const elongateT = easeInOut(phaseProgress(progress, 0.68, 0.92));
+  // 細胞質分裂のくびれ・分離進行度（終期 0.88..0.98 で完了）
+  const cytoT = easeInOut(phaseProgress(progress, 0.88, DNA_DROP_AT));
+  const elongateT = easeInOut(phaseProgress(progress, 0.74, 0.92));
 
   // 1. 細胞膜・細胞質の描画
   drawCellMembrane(ctx, cx, cy, baseRadius, elongateT, cytoT);
@@ -153,14 +153,14 @@ function drawNuclearEnvelope(
   progress: number,
   cytoT: number
 ): void {
-  // 間期 (0..0.44) は表示、前期 (0.44..0.54) で消失、終期 (0.84..0.94) で再形成
+  // 間期 (0..0.50) は表示、前期 (0.50..0.60) で消失、終期 (0.88..0.96) で再形成
   let alpha = 0;
-  if (progress < 0.44) {
+  if (progress < 0.5) {
     alpha = 1;
-  } else if (progress < 0.54) {
-    alpha = 1 - phaseProgress(progress, 0.44, 0.54);
-  } else if (progress >= 0.84) {
-    alpha = easeInOut(phaseProgress(progress, 0.84, 0.94));
+  } else if (progress < 0.6) {
+    alpha = 1 - phaseProgress(progress, 0.5, 0.6);
+  } else if (progress >= 0.88) {
+    alpha = easeInOut(phaseProgress(progress, 0.88, 0.96));
   }
 
   if (alpha <= 0.02) return;
@@ -203,22 +203,22 @@ function drawSpindleAndCentrosomes(
   elongateT: number,
   cytoT: number
 ): void {
-  // G2期後半〜終期まで中心体と紡錘糸を描画
-  if (progress < 0.34 || progress > 0.95) return;
+  // G2期〜終期まで中心体と紡錘糸を描画
+  if (progress < 0.38 || progress > 0.97) return;
 
-  const moveT = easeInOut(phaseProgress(progress, 0.38, 0.54));
+  const moveT = easeInOut(phaseProgress(progress, 0.42, 0.58));
   const poleDist = lerp(r * 0.25, r * 1.02, moveT) + lerp(0, r * 0.15, elongateT);
   const leftPoleX = cx - poleDist;
   const rightPoleX = cx + poleDist;
 
   // 紡錘糸の透明度
   let spindleAlpha = 0;
-  if (progress >= 0.44 && progress < 0.56) {
-    spindleAlpha = phaseProgress(progress, 0.44, 0.56);
-  } else if (progress >= 0.56 && progress < 0.84) {
+  if (progress >= 0.5 && progress < 0.62) {
+    spindleAlpha = phaseProgress(progress, 0.5, 0.62);
+  } else if (progress >= 0.62 && progress < 0.88) {
     spindleAlpha = 1;
-  } else if (progress >= 0.84) {
-    spindleAlpha = 1 - phaseProgress(progress, 0.84, 0.94);
+  } else if (progress >= 0.88) {
+    spindleAlpha = 1 - phaseProgress(progress, 0.88, 0.96);
   }
 
   ctx.save();
@@ -313,15 +313,15 @@ function drawChromosomes(
   cytoT: number
 ): void {
   // S期の複製進行度 (0 -> 1)
-  const replicationT = phaseProgress(progress, 0.14, 0.34);
+  const replicationT = phaseProgress(progress, 0.16, 0.38);
   // 前期〜中期の凝縮度 (0 -> 1)
-  const condenseT = easeInOut(phaseProgress(progress, 0.44, 0.56));
+  const condenseT = easeInOut(phaseProgress(progress, 0.5, 0.62));
   // 中期整列度 (0 -> 1)
-  const alignT = easeInOut(phaseProgress(progress, 0.48, 0.62));
+  const alignT = easeInOut(phaseProgress(progress, 0.54, 0.68));
   // 後期の分離度 (0 -> 1)
-  const anaphaseT = easeInOut(phaseProgress(progress, 0.68, 0.84));
-  // 終期・細胞質分裂でのほぐれ
-  const decondenseT = easeInOut(phaseProgress(progress, 0.86, 0.98));
+  const anaphaseT = easeInOut(phaseProgress(progress, 0.74, 0.88));
+  // 終期でのほぐれ
+  const decondenseT = easeInOut(phaseProgress(progress, 0.88, 0.98));
 
   const effectiveCondense = condenseT * (1 - decondenseT * 0.5);
 
@@ -450,7 +450,7 @@ export function renderDnaGraph(
   const plotH = Math.max(30, height - GRAPH_PAD.top - GRAPH_PAD.bottom);
 
   const xAt = (p: number) => plotX + p * plotW;
-  const yAt = (dna: number) => plotY + plotH - ((dna - 1.5) / 3.0) * plotH; // 1.5C..4.5C を表示範囲に
+  const yAt = (dna: number) => plotY + plotH - ((dna - 0.5) / 2.0) * plotH; // 0.5..2.5 を表示範囲に
 
   ctx.save();
 
@@ -477,15 +477,14 @@ export function renderDnaGraph(
     }
 
     // 上部ラベル
-    const label = phase.shortName.replace("細胞質分裂", "分裂");
     ctx.fillStyle = "#475569";
-    ctx.fillText(label, (x1 + x2) / 2, plotY - 4);
+    ctx.fillText(phase.shortName, (x1 + x2) / 2, plotY - 4);
   }
 
-  // 2. 横軸・縦軸グリッド (2C, 4C)
+  // 2. 横軸・縦軸グリッド（相対値: 1, 2）
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  for (const level of [2, 4]) {
+  for (const level of [1, 2]) {
     const y = yAt(level);
     ctx.strokeStyle = "rgba(100, 116, 139, 0.25)";
     ctx.lineWidth = 1;
@@ -498,7 +497,7 @@ export function renderDnaGraph(
 
     ctx.fillStyle = "#334155";
     ctx.font = "700 11px -apple-system, BlinkMacSystemFont, sans-serif";
-    ctx.fillText(`${level}C`, plotX - 8, y);
+    ctx.fillText(String(level), plotX - 8, y);
   }
 
   // 枠線
@@ -506,34 +505,57 @@ export function renderDnaGraph(
   ctx.lineWidth = 1;
   ctx.strokeRect(plotX, plotY, plotW, plotH);
 
-  // 3. 進行度に応じたDNA量ライン（0 -> progress）
+  // 3. 進行度に応じたDNA量ライン（0 -> progress、DNA_DROP_AT で真下に垂直落下）
   const pClamped = Math.max(0, Math.min(1, progress));
-  const steps = Math.max(2, Math.ceil(pClamped * 160));
+  const points: Array<{ x: number; y: number }> = [];
+
+  const addPoint = (t: number, dna: number) => {
+    points.push({ x: xAt(t), y: yAt(dna) });
+  };
+
+  addPoint(0, 1);
+  if (pClamped > 0.16) {
+    addPoint(0.16, 1);
+  }
+  if (pClamped > 0.38) {
+    addPoint(0.38, 2);
+  } else if (pClamped > 0.16) {
+    addPoint(pClamped, getDnaAmountAt(pClamped));
+  }
+  if (pClamped >= DNA_DROP_AT) {
+    // 終期の終わりで真下に垂直に落ちる
+    addPoint(DNA_DROP_AT, 2);
+    addPoint(DNA_DROP_AT, 1);
+    if (pClamped > DNA_DROP_AT) {
+      addPoint(pClamped, 1);
+    }
+  } else if (pClamped > 0.38) {
+    addPoint(pClamped, 2);
+  } else if (pClamped <= 0.16) {
+    addPoint(pClamped, 1);
+  }
 
   // 塗りつぶしエリア
   ctx.beginPath();
-  ctx.moveTo(xAt(0), plotY + plotH);
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * pClamped;
-    ctx.lineTo(xAt(t), yAt(getDnaAmountAt(t)));
+  ctx.moveTo(points[0]!.x, plotY + plotH);
+  for (const pt of points) {
+    ctx.lineTo(pt.x, pt.y);
   }
-  ctx.lineTo(xAt(pClamped), plotY + plotH);
+  ctx.lineTo(points[points.length - 1]!.x, plotY + plotH);
   ctx.closePath();
   ctx.fillStyle = "rgba(0, 107, 95, 0.14)";
   ctx.fill();
 
   // 実線
   ctx.beginPath();
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * pClamped;
-    const px = xAt(t);
-    const py = yAt(getDnaAmountAt(t));
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+  for (let i = 0; i < points.length; i++) {
+    const pt = points[i]!;
+    if (i === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
   }
   ctx.strokeStyle = "#006B5F";
   ctx.lineWidth = 3;
-  ctx.lineJoin = "round";
+  ctx.lineJoin = "miter";
   ctx.stroke();
 
   // 4. 現在位置マーカー

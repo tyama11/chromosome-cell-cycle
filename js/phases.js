@@ -11,6 +11,8 @@
                                      
  
 
+export const DNA_DROP_AT = 0.98;
+
 export const CELL_PHASES                       = [
   {
     id: "g1",
@@ -18,13 +20,13 @@ export const CELL_PHASES                       = [
     shortName: "G1期",
     category: "間期",
     start: 0.0,
-    end: 0.14,
-    dnaAmount: "2C",
+    end: 0.16,
+    dnaAmount: "1",
     chromosomeState: "4本（各1本鎖）",
     summary: "細胞が成長し、次のDNA複製に向けた準備をする時期です。",
     points: [
       "核の中には、元々の染色体（赤）が1本ずつの状態で存在しています。",
-      "この時点では、まだ染色体の複製（コピー）は始まっていません。",
+      "この時点では、1細胞あたりのDNA量（相対値）は 1 です。",
     ],
   },
   {
@@ -32,14 +34,14 @@ export const CELL_PHASES                       = [
     name: "S期（DNA複製期）",
     shortName: "S期",
     category: "間期",
-    start: 0.14,
-    end: 0.34,
-    dnaAmount: "2C → 4C",
+    start: 0.16,
+    end: 0.38,
+    dnaAmount: "1 → 2",
     chromosomeState: "複製中（赤＋青）",
     summary: "元々の染色体（赤）を鋳型にして、新しい染色体（青）が合成されます。",
     points: [
       "赤い染色体のすぐ隣に、同じ遺伝情報をもつ青い染色体が合成されます。",
-      "複製が完了すると、DNA量は2倍（2C → 4C）になります。",
+      "複製が進むにつれて、DNA量（相対値）は 1 から 2 へ増加します。",
     ],
   },
   {
@@ -47,9 +49,9 @@ export const CELL_PHASES                       = [
     name: "G2期（分裂準備期）",
     shortName: "G2期",
     category: "間期",
-    start: 0.34,
-    end: 0.44,
-    dnaAmount: "4C",
+    start: 0.38,
+    end: 0.5,
+    dnaAmount: "2",
     chromosomeState: "4本（各2本の染色分体）",
     summary: "DNAの複製が完了し、細胞分裂（M期）に入るための最終準備をします。",
     points: [
@@ -62,9 +64,9 @@ export const CELL_PHASES                       = [
     name: "M期・前期",
     shortName: "前期",
     category: "分裂期 (M期)",
-    start: 0.44,
-    end: 0.56,
-    dnaAmount: "4C",
+    start: 0.5,
+    end: 0.62,
+    dnaAmount: "2",
     chromosomeState: "凝縮（X字型ペア）",
     summary: "染色体が太く短く凝縮し、核膜が消えていきます。",
     points: [
@@ -77,9 +79,9 @@ export const CELL_PHASES                       = [
     name: "M期・中期",
     shortName: "中期",
     category: "分裂期 (M期)",
-    start: 0.56,
-    end: 0.68,
-    dnaAmount: "4C",
+    start: 0.62,
+    end: 0.74,
+    dnaAmount: "2",
     chromosomeState: "赤道面に整列",
     summary: "複製された染色体が細胞の中央（赤道面）に一列に並びます。",
     points: [
@@ -92,9 +94,9 @@ export const CELL_PHASES                       = [
     name: "M期・後期",
     shortName: "後期",
     category: "分裂期 (M期)",
-    start: 0.68,
-    end: 0.84,
-    dnaAmount: "4C",
+    start: 0.74,
+    end: 0.88,
+    dnaAmount: "2",
     chromosomeState: "両極へ均等分配",
     summary: "動原体が分かれ、赤と青の染色分体が反対側の極へ引かれていきます。",
     points: [
@@ -107,35 +109,20 @@ export const CELL_PHASES                       = [
     name: "M期・終期",
     shortName: "終期",
     category: "分裂期 (M期)",
-    start: 0.84,
-    end: 0.94,
-    dnaAmount: "4C → 2C",
-    chromosomeState: "2つの核を形成",
-    summary: "両極に集まった染色体の周りに核膜が再び形成されます。",
+    start: 0.88,
+    end: 1.0,
+    dnaAmount: "2 → 1",
+    chromosomeState: "2つの核形成・細胞質分裂",
+    summary: "両極に核膜が再形成され、最後に細胞質分裂によって2つの娘細胞に分かれます。",
     points: [
       "両極に均等に分かれた染色体の周りに、新しい核膜がつくられます。",
-      "凝縮していた染色体が少しずつほぐれ始めます。",
-    ],
-  },
-  {
-    id: "cytokinesis",
-    name: "細胞質分裂",
-    shortName: "細胞質分裂",
-    category: "分裂期 (M期)",
-    start: 0.94,
-    end: 1.0,
-    dnaAmount: "2C（各細胞）",
-    chromosomeState: "2つの娘細胞に分離",
-    summary: "細胞の中央がくびれて、同じ遺伝情報をもつ2つの娘細胞に分かれます。",
-    points: [
-      "細胞膜が中央からくびれ、完全に2つの細胞に分かれます。",
-      "それぞれの娘細胞には、元の細胞と同じ数の染色体（4本）が受け継がれます。",
+      "終期の終わりに細胞が2つに分かれると、1細胞あたりのDNA量（相対値）は一気に 2 から 1 へ半減します。",
     ],
   },
 ];
 
 export function getPhaseAt(progress        )            {
-  const clamped = Math.max(0, Math.min(1, progress));
+  const clamped = clampProgress(progress);
   for (const phase of CELL_PHASES) {
     if (clamped >= phase.start && clamped < phase.end) {
       return phase;
@@ -150,16 +137,15 @@ export function clampProgress(value        )         {
 }
 
 /**
- * 細胞周期の進行度 (0..1) に応じた 1細胞あたりのDNA量 (2..4) を返す
+ * 細胞周期の進行度 (0..1) に応じた 1細胞あたりのDNA量（相対値: 1..2）を返す
+ * 終期の終わり（細胞質分裂完了時点 DNA_DROP_AT）で垂直に 2 -> 1 へ落ちる
  */
 export function getDnaAmountAt(progress        )         {
   const p = clampProgress(progress);
-  if (p < 0.14) return 2;
-  if (p < 0.34) {
-    // S期: 2C -> 4C
-    return 2 + ((p - 0.14) / (0.34 - 0.14)) * 2;
+  if (p < 0.16) return 1;
+  if (p < 0.38) {
+    return 1 + ((p - 0.16) / (0.38 - 0.16)) * 1;
   }
-  if (p < 0.94) return 4;
-  // 細胞質分裂: 4C -> 2C
-  return 4 - ((p - 0.94) / (1.0 - 0.94)) * 2;
+  if (p < DNA_DROP_AT) return 2;
+  return 1;
 }

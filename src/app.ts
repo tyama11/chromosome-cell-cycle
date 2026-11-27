@@ -108,7 +108,7 @@ function updateUI(): void {
     phaseCategoryEl.textContent = phase.category;
     phaseCategoryEl.dataset.category = phase.category === "間期" ? "interphase" : "mitosis";
     phaseTitleEl.textContent = phase.name;
-    dnaBadgeEl.textContent = `DNA量: ${phase.dnaAmount}`;
+    dnaBadgeEl.textContent = `DNA量（相対値）: ${phase.dnaAmount}`;
     chromoBadgeEl.textContent = `染色体: ${phase.chromosomeState}`;
     phaseSummaryEl.textContent = phase.summary;
 

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { CELL_PHASES, clampProgress, getDnaAmountAt, getPhaseAt } from "../src/phases.ts";
 
 test("CELL_PHASES covers 0 to 1 continuously without gaps", () => {
+  assert.equal(CELL_PHASES.length, 7);
   assert.equal(CELL_PHASES[0]?.start, 0);
   assert.equal(CELL_PHASES[CELL_PHASES.length - 1]?.end, 1);
 
@@ -19,10 +20,10 @@ test("getPhaseAt returns expected phase across boundaries", () => {
   assert.equal(getPhaseAt(-0.5).id, "g1");
   assert.equal(getPhaseAt(0).id, "g1");
   assert.equal(getPhaseAt(0.2).id, "s");
-  assert.equal(getPhaseAt(0.6).id, "metaphase");
-  assert.equal(getPhaseAt(0.75).id, "anaphase");
-  assert.equal(getPhaseAt(1.0).id, "cytokinesis");
-  assert.equal(getPhaseAt(1.5).id, "cytokinesis");
+  assert.equal(getPhaseAt(0.65).id, "metaphase");
+  assert.equal(getPhaseAt(0.8).id, "anaphase");
+  assert.equal(getPhaseAt(1.0).id, "telophase");
+  assert.equal(getPhaseAt(1.5).id, "telophase");
 });
 
 test("clampProgress clamps and handles non-finite values", () => {
@@ -32,13 +33,14 @@ test("clampProgress clamps and handles non-finite values", () => {
   assert.equal(clampProgress(Number.NaN), 0);
 });
 
-test("getDnaAmountAt models 2C -> 4C -> 2C across cell cycle", () => {
-  assert.equal(getDnaAmountAt(0), 2);
-  assert.equal(getDnaAmountAt(0.1), 2);
-  assert.ok(Math.abs(getDnaAmountAt(0.24) - 3) < 1e-9);
-  assert.equal(getDnaAmountAt(0.5), 4);
-  assert.equal(getDnaAmountAt(0.94), 4);
-  assert.equal(getDnaAmountAt(1), 2);
+test("getDnaAmountAt models 1 -> 2 -> 1 across cell cycle", () => {
+  assert.equal(getDnaAmountAt(0), 1);
+  assert.equal(getDnaAmountAt(0.15), 1);
+  assert.ok(Math.abs(getDnaAmountAt(0.27) - 1.5) < 1e-9);
+  assert.equal(getDnaAmountAt(0.5), 2);
+  assert.equal(getDnaAmountAt(0.97), 2);
+  assert.equal(getDnaAmountAt(0.98), 1);
+  assert.equal(getDnaAmountAt(1), 1);
 });
 
 test("index.html contains all DOM IDs referenced by src/app.ts and matching asset versions", () => {
