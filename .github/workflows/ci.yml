@@ -17,8 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile || pnpm install
+      - run: pnpm install --no-frozen-lockfile
       - run: pnpm exec tsrs --noEmit --fast
       - run: node --test tests/*.test.ts
       - run: node scripts/build.mjs && git diff --exit-code js/
