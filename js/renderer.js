@@ -227,8 +227,8 @@ function drawChromosomes(ctx, cx, cy, r, progress, cytoT) {
             ctx.translate(baseX, baseY);
             ctx.rotate(angle);
             const openT = easeInOut(replicationT);
-            const sisterGap = lerp(0, thick * 1.35, openT);
-            const xBend = condenseT * 0.14;
+            const sisterGap = lerp(0, lerp(thick * 1.15, thick * 0.85, condenseT), openT);
+            const xBend = lerp(0, 0.14, openT) + condenseT * 0.24;
             if (replicationT <= 0.01) {
                 // G1期: 元々の二本鎖 [赤 | 赤]
                 drawDuplexChromatid(ctx, 0, 0, len, thick, RED_CHROMOSOME, RED_DARK, RED_CHROMOSOME, RED_DARK, 1, 1, 0);
@@ -241,20 +241,21 @@ function drawChromosomes(ctx, cx, cy, r, progress, cytoT) {
             // 動原体（セントロメア）
             ctx.fillStyle = CENTROMERE_COLOR;
             ctx.beginPath();
-            ctx.arc(0, 0, thick * 0.48, 0, Math.PI * 2);
+            ctx.arc(0, 0, thick * 0.52, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
         }
         else {
-            // 後期以降：紡錘糸に動原体を引かれて「くの字」に折れながら両極へ移動
+            // 後期以降：X字型から「くの字」に反転して紡錘糸に引かれながら両極へ移動
             const pullIn = easeInOut(phaseProgress(progress, 0.74, 0.79));
             const pullOut = easeInOut(phaseProgress(progress, 0.86, 0.93));
-            const pullT = Math.max(0, pullIn * (1 - pullOut));
-            const pullBend = pullT * 0.56;
+            const pullBend = 0.56 * (1 - pullOut);
+            const leftBend = lerp(-0.38, pullBend, pullIn);
+            const rightBend = lerp(0.38, -pullBend, pullIn);
             // 左極へ移動する染色分体 [赤 | 青]（くの字 <）
             ctx.save();
             ctx.translate(baseX - splitOffset, baseY);
-            drawDuplexChromatid(ctx, 0, 0, len, thick, RED_CHROMOSOME, RED_DARK, BLUE_CHROMOSOME, BLUE_DARK, 1, 1, pullBend);
+            drawDuplexChromatid(ctx, 0, 0, len, thick, RED_CHROMOSOME, RED_DARK, BLUE_CHROMOSOME, BLUE_DARK, 1, 1, leftBend);
             ctx.fillStyle = CENTROMERE_COLOR;
             ctx.beginPath();
             ctx.arc(0, 0, thick * 0.44, 0, Math.PI * 2);
@@ -263,7 +264,7 @@ function drawChromosomes(ctx, cx, cy, r, progress, cytoT) {
             // 右極へ移動する染色分体 [青 | 赤]（くの字 >）
             ctx.save();
             ctx.translate(baseX + splitOffset, baseY);
-            drawDuplexChromatid(ctx, 0, 0, len, thick, BLUE_CHROMOSOME, BLUE_DARK, RED_CHROMOSOME, RED_DARK, 1, 1, -pullBend);
+            drawDuplexChromatid(ctx, 0, 0, len, thick, BLUE_CHROMOSOME, BLUE_DARK, RED_CHROMOSOME, RED_DARK, 1, 1, rightBend);
             ctx.fillStyle = CENTROMERE_COLOR;
             ctx.beginPath();
             ctx.arc(0, 0, thick * 0.44, 0, Math.PI * 2);
