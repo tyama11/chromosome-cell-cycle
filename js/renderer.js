@@ -265,42 +265,36 @@ function drawSpindleAndCentrosomes(
                              
                                                                                                 
                               
-                                 
-                                
  
 
 const CHROMOSOMES                            = [
   {
     id: 0,
     length: 0.34,
-    thickness: 8,
+    thickness: 10,
     interphaseOffset: { x: -0.22, y: -0.22, angle: -0.35 },
     metaphaseY: -0.42,
-    redGoesLeft: true,
   },
   {
     id: 1,
     length: 0.34,
-    thickness: 8,
+    thickness: 10,
     interphaseOffset: { x: 0.2, y: -0.18, angle: 0.4 },
     metaphaseY: -0.14,
-    redGoesLeft: false,
   },
   {
     id: 2,
     length: 0.22,
-    thickness: 7,
+    thickness: 9,
     interphaseOffset: { x: -0.18, y: 0.2, angle: 0.25 },
     metaphaseY: 0.14,
-    redGoesLeft: true,
   },
   {
     id: 3,
     length: 0.22,
-    thickness: 7,
+    thickness: 9,
     interphaseOffset: { x: 0.22, y: 0.22, angle: -0.3 },
     metaphaseY: 0.42,
-    redGoesLeft: false,
   },
 ];
 
@@ -344,73 +338,121 @@ function drawChromosomes(
     const splitOffset = lerp(0, targetPoleDist, anaphaseT);
 
     if (anaphaseT <= 0.01) {
-      // 分離前：1つの動原体でつながっている（S期以降は赤＋青の2本）
+      // 分離前：G1期は [赤|赤] の1本、S期以降は半保存的複製で [赤|青] と [青|赤] の2本1組
       ctx.save();
       ctx.translate(baseX, baseY);
       ctx.rotate(angle);
 
-      const sisterGap = lerp(thick * 0.85, thick * 1.15, effectiveCondense);
-      const redSide = ch.redGoesLeft ? -1 : 1;
-      const blueSide = -redSide;
+      const openT = easeInOut(replicationT);
+      const sisterGap = lerp(0, thick * 1.35, openT);
 
-      // 元々の染色体（赤）
-      drawChromatid(ctx, redSide * sisterGap * 0.5, 0, len, thick, RED_CHROMOSOME, RED_DARK, 1);
-
-      // 合成されてできた染色体（青）
-      if (replicationT > 0.01) {
-        drawChromatid(
+      if (replicationT <= 0.01) {
+        // G1期: 元々の二本鎖 [赤 | 赤]
+        drawDuplexChromatid(
           ctx,
-          blueSide * sisterGap * 0.5,
+          0,
+          0,
+          len,
+          thick,
+          RED_CHROMOSOME,
+          RED_DARK,
+          RED_CHROMOSOME,
+          RED_DARK,
+          1,
+          1
+        );
+      } else {
+        // S期〜中期: 左の染色分体 [赤 | 青]、右の染色分体 [青 | 赤]
+        drawDuplexChromatid(
+          ctx,
+          -sisterGap * 0.5,
+          0,
+          len,
+          thick,
+          RED_CHROMOSOME,
+          RED_DARK,
+          BLUE_CHROMOSOME,
+          BLUE_DARK,
+          1,
+          replicationT
+        );
+        drawDuplexChromatid(
+          ctx,
+          sisterGap * 0.5,
           0,
           len,
           thick,
           BLUE_CHROMOSOME,
           BLUE_DARK,
-          replicationT
+          RED_CHROMOSOME,
+          RED_DARK,
+          replicationT,
+          1
         );
       }
 
       // 動原体（セントロメア）
       ctx.fillStyle = CENTROMERE_COLOR;
       ctx.beginPath();
-      ctx.arc(0, 0, thick * 0.55, 0, Math.PI * 2);
+      ctx.arc(0, 0, thick * 0.48, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
     } else {
-      // 後期以降：赤と青がそれぞれ反対側の極へ移動
-      const redDir = ch.redGoesLeft ? -1 : 1;
-      const blueDir = -redDir;
-
-      // 赤の染色分体
+      // 後期以降：どちらも「元の鎖（赤）＋新しい鎖（青）」の状態で両極へ移動
+      // 左極へ移動する染色分体 [赤 | 青]
       ctx.save();
-      ctx.translate(baseX + redDir * splitOffset, baseY);
-      drawChromatid(ctx, 0, 0, len, thick, RED_CHROMOSOME, RED_DARK, 1);
+      ctx.translate(baseX - splitOffset, baseY);
+      drawDuplexChromatid(
+        ctx,
+        0,
+        0,
+        len,
+        thick,
+        RED_CHROMOSOME,
+        RED_DARK,
+        BLUE_CHROMOSOME,
+        BLUE_DARK,
+        1,
+        1
+      );
       ctx.fillStyle = CENTROMERE_COLOR;
       ctx.beginPath();
-      ctx.arc(0, 0, thick * 0.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, thick * 0.44, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // 青の染色分体
+      // 右極へ移動する染色分体 [青 | 赤]
       ctx.save();
-      ctx.translate(baseX + blueDir * splitOffset, baseY);
-      drawChromatid(ctx, 0, 0, len, thick, BLUE_CHROMOSOME, BLUE_DARK, 1);
+      ctx.translate(baseX + splitOffset, baseY);
+      drawDuplexChromatid(
+        ctx,
+        0,
+        0,
+        len,
+        thick,
+        BLUE_CHROMOSOME,
+        BLUE_DARK,
+        RED_CHROMOSOME,
+        RED_DARK,
+        1,
+        1
+      );
       ctx.fillStyle = CENTROMERE_COLOR;
       ctx.beginPath();
-      ctx.arc(0, 0, thick * 0.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, thick * 0.44, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
   }
 }
 
-function drawChromatid(
+function drawStrand(
   ctx                          ,
   x        ,
   y        ,
   length        ,
-  thickness        ,
+  width        ,
   color        ,
   strokeColor        ,
   growth        
@@ -419,13 +461,32 @@ function drawChromatid(
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.2;
 
   ctx.beginPath();
-  ctx.roundRect(x - thickness / 2, y - halfLen, thickness, halfLen * 2, thickness / 2);
+  ctx.roundRect(x - width / 2, y - halfLen, width, halfLen * 2, width / 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
+}
+
+function drawDuplexChromatid(
+  ctx                          ,
+  x        ,
+  y        ,
+  length        ,
+  thickness        ,
+  leftColor        ,
+  leftStroke        ,
+  rightColor        ,
+  rightStroke        ,
+  leftGrowth        ,
+  rightGrowth        
+)       {
+  const strandW = thickness * 0.44;
+  const strandOffset = thickness * 0.28;
+  drawStrand(ctx, x - strandOffset, y, length, strandW, leftColor, leftStroke, leftGrowth);
+  drawStrand(ctx, x + strandOffset, y, length, strandW, rightColor, rightStroke, rightGrowth);
 }
 
 export const GRAPH_PAD = {
