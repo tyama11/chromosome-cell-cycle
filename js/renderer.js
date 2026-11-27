@@ -1,0 +1,427 @@
+                                
+                            
+                         
+                          
+ 
+
+const RED_CHROMOSOME = "#E11D48"; // 元々の染色体（赤）
+const RED_DARK = "#9F1239";
+const BLUE_CHROMOSOME = "#2563EB"; // 合成されてできた染色体（青）
+const BLUE_DARK = "#1E40AF";
+const CENTROMERE_COLOR = "#F59E0B"; // 動原体（アンバー）
+
+function lerp(a        , b        , t        )         {
+  return a + (b - a) * Math.max(0, Math.min(1, t));
+}
+
+function easeInOut(t        )         {
+  const c = Math.max(0, Math.min(1, t));
+  return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+}
+
+function phaseProgress(p        , start        , end        )         {
+  if (p <= start) return 0;
+  if (p >= end) return 1;
+  return (p - start) / (end - start);
+}
+
+/**
+ * 細胞周期の現在の進行度 (0..1) に応じて Canvas に細胞と染色体を描画する
+ */
+export function renderCellCycle(
+  ctx                          ,
+  { progress, width, height }               
+)       {
+  ctx.clearRect(0, 0, width, height);
+
+  const cx = width / 2;
+  const cy = height / 2;
+  const baseRadius = Math.min(width, height) * 0.34;
+
+  // 細胞質分裂のくびれ・分離進行度
+  const cytoT = easeInOut(phaseProgress(progress, 0.88, 1.0));
+  const elongateT = easeInOut(phaseProgress(progress, 0.68, 0.92));
+
+  // 1. 細胞膜・細胞質の描画
+  drawCellMembrane(ctx, cx, cy, baseRadius, elongateT, cytoT);
+
+  // 2. 中心体と紡錘糸の描画
+  drawSpindleAndCentrosomes(ctx, cx, cy, baseRadius, progress, elongateT, cytoT);
+
+  // 3. 核膜の描画
+  drawNuclearEnvelope(ctx, cx, cy, baseRadius, progress, cytoT);
+
+  // 4. 染色体の描画（4本：大きいペア2本、小さいペア2本）
+  drawChromosomes(ctx, cx, cy, baseRadius, progress, cytoT);
+}
+
+function drawCellMembrane(
+  ctx                          ,
+  cx        ,
+  cy        ,
+  r        ,
+  elongateT        ,
+  cytoT        
+)       {
+  ctx.save();
+
+  const separation = lerp(0, r * 0.82, cytoT);
+  const rx = lerp(r * 1.15, r * 1.38, elongateT);
+  const ry = lerp(r * 0.96, r * 0.9, elongateT);
+
+  // 細胞質のグラデーション
+  const grad = ctx.createRadialGradient(cx, cy - r * 0.2, r * 0.1, cx, cy, rx * 1.2);
+  grad.addColorStop(0, "#F0FDFA");
+  grad.addColorStop(1, "#CCFBF1");
+
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = "#0F766E";
+  ctx.lineWidth = 3.5;
+
+  if (cytoT < 0.05) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (cytoT >= 0.95) {
+    // 完全に2つの娘細胞に分離
+    const daughterR = r * 0.78;
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(cx + dir * separation, cy, daughterR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else {
+    // くびれ途中のピーナッツ型
+    const lobeR = lerp(ry, r * 0.78, cytoT);
+    const pinchY = lerp(ry, r * 0.12, cytoT);
+    const leftX = cx - separation;
+    const rightX = cx + separation;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - pinchY);
+    ctx.bezierCurveTo(
+      cx + separation * 0.45,
+      cy - pinchY,
+      rightX - lobeR * 0.3,
+      cy - lobeR,
+      rightX,
+      cy - lobeR
+    );
+    ctx.arc(rightX, cy, lobeR, -Math.PI / 2, Math.PI / 2, false);
+    ctx.bezierCurveTo(
+      rightX - lobeR * 0.3,
+      cy + lobeR,
+      cx + separation * 0.45,
+      cy + pinchY,
+      cx,
+      cy + pinchY
+    );
+    ctx.bezierCurveTo(
+      cx - separation * 0.45,
+      cy + pinchY,
+      leftX + lobeR * 0.3,
+      cy + lobeR,
+      leftX,
+      cy + lobeR
+    );
+    ctx.arc(leftX, cy, lobeR, Math.PI / 2, -Math.PI / 2, false);
+    ctx.bezierCurveTo(
+      leftX + lobeR * 0.3,
+      cy - lobeR,
+      cx - separation * 0.45,
+      cy - pinchY,
+      cx,
+      cy - pinchY
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawNuclearEnvelope(
+  ctx                          ,
+  cx        ,
+  cy        ,
+  r        ,
+  progress        ,
+  cytoT        
+)       {
+  // 間期 (0..0.44) は表示、前期 (0.44..0.54) で消失、終期 (0.84..0.94) で再形成
+  let alpha = 0;
+  if (progress < 0.44) {
+    alpha = 1;
+  } else if (progress < 0.54) {
+    alpha = 1 - phaseProgress(progress, 0.44, 0.54);
+  } else if (progress >= 0.84) {
+    alpha = easeInOut(phaseProgress(progress, 0.84, 0.94));
+  }
+
+  if (alpha <= 0.02) return;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = "#0D9488";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([8, 6]);
+
+  if (progress < 0.6) {
+    // 1つの核
+    const nucR = r * 0.56;
+    ctx.beginPath();
+    ctx.arc(cx, cy, nucR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // 両極の2つの核
+    const separation = lerp(r * 0.65, r * 0.82, cytoT);
+    const nucR = r * 0.42;
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(cx + dir * separation, cy, nucR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawSpindleAndCentrosomes(
+  ctx                          ,
+  cx        ,
+  cy        ,
+  r        ,
+  progress        ,
+  elongateT        ,
+  cytoT        
+)       {
+  // G2期後半〜終期まで中心体と紡錘糸を描画
+  if (progress < 0.34 || progress > 0.95) return;
+
+  const moveT = easeInOut(phaseProgress(progress, 0.38, 0.54));
+  const poleDist = lerp(r * 0.25, r * 1.02, moveT) + lerp(0, r * 0.15, elongateT);
+  const leftPoleX = cx - poleDist;
+  const rightPoleX = cx + poleDist;
+
+  // 紡錘糸の透明度
+  let spindleAlpha = 0;
+  if (progress >= 0.44 && progress < 0.56) {
+    spindleAlpha = phaseProgress(progress, 0.44, 0.56);
+  } else if (progress >= 0.56 && progress < 0.84) {
+    spindleAlpha = 1;
+  } else if (progress >= 0.84) {
+    spindleAlpha = 1 - phaseProgress(progress, 0.84, 0.94);
+  }
+
+  ctx.save();
+
+  if (spindleAlpha > 0.02) {
+    ctx.globalAlpha = spindleAlpha * 0.45;
+    ctx.strokeStyle = "#64748B";
+    ctx.lineWidth = 1.5;
+    const offsets = [-0.42, -0.15, 0.15, 0.42];
+    for (const oy of offsets) {
+      const targetY = cy + oy * r;
+      ctx.beginPath();
+      ctx.moveTo(leftPoleX, cy);
+      ctx.quadraticCurveTo(cx, cy + oy * r * 1.18, rightPoleX, cy);
+      ctx.stroke();
+
+      // 赤道面付近への補助線
+      ctx.beginPath();
+      ctx.moveTo(leftPoleX, cy);
+      ctx.lineTo(cx, targetY);
+      ctx.lineTo(rightPoleX, cy);
+      ctx.stroke();
+    }
+  }
+
+  // 中心体（星状体）
+  ctx.globalAlpha = 1 - cytoT * 0.5;
+  for (const px of [leftPoleX, rightPoleX]) {
+    ctx.fillStyle = "#F59E0B";
+    ctx.beginPath();
+    ctx.arc(px, cy, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#B45309";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+                          
+                      
+                          
+                             
+                                                                                                
+                              
+                                 
+                                
+ 
+
+const CHROMOSOMES                            = [
+  {
+    id: 0,
+    length: 0.34,
+    thickness: 8,
+    interphaseOffset: { x: -0.22, y: -0.22, angle: -0.35 },
+    metaphaseY: -0.42,
+    redGoesLeft: true,
+  },
+  {
+    id: 1,
+    length: 0.34,
+    thickness: 8,
+    interphaseOffset: { x: 0.2, y: -0.18, angle: 0.4 },
+    metaphaseY: -0.14,
+    redGoesLeft: false,
+  },
+  {
+    id: 2,
+    length: 0.22,
+    thickness: 7,
+    interphaseOffset: { x: -0.18, y: 0.2, angle: 0.25 },
+    metaphaseY: 0.14,
+    redGoesLeft: true,
+  },
+  {
+    id: 3,
+    length: 0.22,
+    thickness: 7,
+    interphaseOffset: { x: 0.22, y: 0.22, angle: -0.3 },
+    metaphaseY: 0.42,
+    redGoesLeft: false,
+  },
+];
+
+function drawChromosomes(
+  ctx                          ,
+  cx        ,
+  cy        ,
+  r        ,
+  progress        ,
+  cytoT        
+)       {
+  // S期の複製進行度 (0 -> 1)
+  const replicationT = phaseProgress(progress, 0.14, 0.34);
+  // 前期〜中期の凝縮度 (0 -> 1)
+  const condenseT = easeInOut(phaseProgress(progress, 0.44, 0.56));
+  // 中期整列度 (0 -> 1)
+  const alignT = easeInOut(phaseProgress(progress, 0.48, 0.62));
+  // 後期の分離度 (0 -> 1)
+  const anaphaseT = easeInOut(phaseProgress(progress, 0.68, 0.84));
+  // 終期・細胞質分裂でのほぐれ
+  const decondenseT = easeInOut(phaseProgress(progress, 0.86, 0.98));
+
+  const effectiveCondense = condenseT * (1 - decondenseT * 0.5);
+
+  for (const ch of CHROMOSOMES) {
+    const len = ch.length * r * lerp(1.0, 0.82, effectiveCondense);
+    const thick = ch.thickness * lerp(0.7, 1.25, effectiveCondense);
+
+    // 位置計算
+    const startX = cx + ch.interphaseOffset.x * r;
+    const startY = cy + ch.interphaseOffset.y * r;
+    const metaX = cx;
+    const metaY = cy + ch.metaphaseY * r;
+
+    const baseX = lerp(startX, metaX, alignT);
+    const baseY = lerp(startY, metaY, alignT);
+    const angle = lerp(ch.interphaseOffset.angle, 0, alignT);
+
+    // 後期で左右の極へ移動
+    const targetPoleDist = lerp(r * 0.65, r * 0.82, cytoT);
+    const splitOffset = lerp(0, targetPoleDist, anaphaseT);
+
+    if (anaphaseT <= 0.01) {
+      // 分離前：1つの動原体でつながっている（S期以降は赤＋青の2本）
+      ctx.save();
+      ctx.translate(baseX, baseY);
+      ctx.rotate(angle);
+
+      const sisterGap = lerp(thick * 0.85, thick * 1.15, effectiveCondense);
+      const redSide = ch.redGoesLeft ? -1 : 1;
+      const blueSide = -redSide;
+
+      // 元々の染色体（赤）
+      drawChromatid(ctx, redSide * sisterGap * 0.5, 0, len, thick, RED_CHROMOSOME, RED_DARK, 1);
+
+      // 合成されてできた染色体（青）
+      if (replicationT > 0.01) {
+        drawChromatid(
+          ctx,
+          blueSide * sisterGap * 0.5,
+          0,
+          len,
+          thick,
+          BLUE_CHROMOSOME,
+          BLUE_DARK,
+          replicationT
+        );
+      }
+
+      // 動原体（セントロメア）
+      ctx.fillStyle = CENTROMERE_COLOR;
+      ctx.beginPath();
+      ctx.arc(0, 0, thick * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    } else {
+      // 後期以降：赤と青がそれぞれ反対側の極へ移動
+      const redDir = ch.redGoesLeft ? -1 : 1;
+      const blueDir = -redDir;
+
+      // 赤の染色分体
+      ctx.save();
+      ctx.translate(baseX + redDir * splitOffset, baseY);
+      drawChromatid(ctx, 0, 0, len, thick, RED_CHROMOSOME, RED_DARK, 1);
+      ctx.fillStyle = CENTROMERE_COLOR;
+      ctx.beginPath();
+      ctx.arc(0, 0, thick * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 青の染色分体
+      ctx.save();
+      ctx.translate(baseX + blueDir * splitOffset, baseY);
+      drawChromatid(ctx, 0, 0, len, thick, BLUE_CHROMOSOME, BLUE_DARK, 1);
+      ctx.fillStyle = CENTROMERE_COLOR;
+      ctx.beginPath();
+      ctx.arc(0, 0, thick * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+function drawChromatid(
+  ctx                          ,
+  x        ,
+  y        ,
+  length        ,
+  thickness        ,
+  color        ,
+  strokeColor        ,
+  growth        
+)       {
+  const halfLen = (length / 2) * Math.max(0.05, Math.min(1, growth));
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.roundRect(x - thickness / 2, y - halfLen, thickness, halfLen * 2, thickness / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}

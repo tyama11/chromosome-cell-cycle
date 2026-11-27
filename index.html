@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>細胞周期と染色体の複製・分配アニメーション</title>
+  <link rel="stylesheet" href="style.css?v=20261127-1" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-title">
+      <span class="app-icon" aria-hidden="true">🧬</span>
+      <h1>細胞周期と染色体の複製・分配</h1>
+    </div>
+    <div class="legend" aria-label="染色体の凡例">
+      <span class="legend-item">
+        <span class="swatch swatch-red" aria-hidden="true"></span>
+        元々の染色体（赤）
+      </span>
+      <span class="legend-item">
+        <span class="swatch swatch-blue" aria-hidden="true"></span>
+        合成されてできた染色体（青）
+      </span>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <section class="stage-panel" aria-label="アニメーション表示領域">
+      <div class="canvas-wrap">
+        <canvas id="cycle-canvas"></canvas>
+      </div>
+
+      <div class="controls-bar">
+        <div class="phase-pills" id="phase-pills" role="tablist" aria-label="細胞周期の時期"></div>
+
+        <div class="timeline-row">
+          <input
+            type="range"
+            id="timeline-slider"
+            min="0"
+            max="1000"
+            value="0"
+            aria-label="細胞周期タイムライン"
+          />
+        </div>
+
+        <div class="transport-row">
+          <div class="transport-group">
+            <button type="button" id="btn-prev" class="ctrl-btn" title="前の時期 (←)">⏮ 前へ</button>
+            <button type="button" id="btn-play" class="ctrl-btn primary" title="再生/一時停止 (Space)">▶ 再生</button>
+            <button type="button" id="btn-next" class="ctrl-btn" title="次の時期 (→)">次へ ⏭</button>
+            <button type="button" id="btn-reset" class="ctrl-btn" title="最初に戻す">↺ リセット</button>
+          </div>
+          <div class="transport-group">
+            <button type="button" id="btn-loop" class="ctrl-btn toggle active" aria-pressed="true">🔁 ループ</button>
+            <label class="speed-label">
+              速度:
+              <select id="speed-select" aria-label="再生速度">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="2">2.0x</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="info-panel" aria-label="授業用解説パネル">
+      <div class="phase-header">
+        <span id="phase-category" class="category-badge" data-category="interphase">間期</span>
+        <h2 id="phase-title">G1期（成長期）</h2>
+      </div>
+
+      <div class="metrics-row">
+        <span id="dna-badge" class="metric-chip">DNA量: 2C</span>
+        <span id="chromo-badge" class="metric-chip">染色体: 4本（各1本鎖）</span>
+      </div>
+
+      <p id="phase-summary" class="phase-summary"></p>
+
+      <div class="points-box">
+        <h3>授業のポイント</h3>
+        <ul id="phase-points" class="phase-points"></ul>
+      </div>
+
+      <div class="kbd-hint">
+        操作ヒント: <kbd>Space</kbd> 再生/停止 ・ <kbd>←</kbd> <kbd>→</kbd> 時期移動
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="js/app.js?v=20261127-1"></script>
+</body>
+</html>
