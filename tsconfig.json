@@ -3,9 +3,10 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "rootDir": "./src",
+    "outDir": "./js",
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "noEmit": true,
     "skipLibCheck": true
   },
   "include": ["src/**/*.ts"]

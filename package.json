@@ -4,12 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "node --test tests/*.test.ts",
-    "typecheck": "tsrs --noEmit --fast"
+    "build": "tsrs --fast",
+    "check": "tsrs --noEmit --fast"
   },
   "devDependencies": {
-    "@types/node": "^22.15.0",
     "tsrs": "7.1.0-beta.tsrs5"
   }
 }

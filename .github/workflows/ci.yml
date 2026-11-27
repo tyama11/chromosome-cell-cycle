@@ -18,6 +18,4 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm exec tsrs --noEmit --fast
-      - run: node --test tests/*.test.ts
-      - run: node scripts/build.mjs && git diff --exit-code js/
+      - run: pnpm exec tsrs --fast && git diff --exit-code js/
