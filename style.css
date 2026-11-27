@@ -86,6 +86,10 @@ body {
   background: var(--blue);
 }
 
+.swatch-purple {
+  background: #7c3aed;
+}
+
 .main-layout {
   height: calc(100vh - var(--header-h));
   display: grid;

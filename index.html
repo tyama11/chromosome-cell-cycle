@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>細胞周期と染色体の複製・分配アニメーション</title>
-  <link rel="stylesheet" href="style.css?v=20261127-7" />
+  <link rel="stylesheet" href="style.css?v=20261127-8" />
 </head>
 <body>
   <header class="header">
@@ -20,6 +20,10 @@
       <span class="legend-item">
         <span class="swatch swatch-blue" aria-hidden="true"></span>
         新しく合成されたDNA鎖（青）
+      </span>
+      <span class="legend-item">
+        <span class="swatch swatch-purple" aria-hidden="true"></span>
+        凝縮した染色体（赤＋青＝紫）
       </span>
     </div>
   </header>
@@ -83,7 +87,7 @@
 
       <div class="metrics-row">
         <span id="dna-badge" class="metric-chip">DNA量（相対値）: 1</span>
-        <span id="chromo-badge" class="metric-chip">染色体: 1本（二本鎖：赤＋赤）</span>
+        <span id="chromo-badge" class="metric-chip">染色体: ほぐれたDNA（赤＋赤）</span>
       </div>
 
       <p id="phase-summary" class="phase-summary"></p>
@@ -99,6 +103,6 @@
     </aside>
   </main>
 
-  <script type="module" src="js/app.js?v=20261127-7"></script>
+  <script type="module" src="js/app.js?v=20261127-8"></script>
 </body>
 </html>
