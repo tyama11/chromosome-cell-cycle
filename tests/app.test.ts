@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CELL_PHASES, clampProgress, getPhaseAt } from "../src/phases.ts";
+import { CELL_PHASES, clampProgress, getDnaAmountAt, getPhaseAt } from "../src/phases.ts";
 
 test("CELL_PHASES covers 0 to 1 continuously without gaps", () => {
   assert.equal(CELL_PHASES[0]?.start, 0);
@@ -30,6 +30,15 @@ test("clampProgress clamps and handles non-finite values", () => {
   assert.equal(clampProgress(0.42), 0.42);
   assert.equal(clampProgress(2), 1);
   assert.equal(clampProgress(Number.NaN), 0);
+});
+
+test("getDnaAmountAt models 2C -> 4C -> 2C across cell cycle", () => {
+  assert.equal(getDnaAmountAt(0), 2);
+  assert.equal(getDnaAmountAt(0.1), 2);
+  assert.ok(Math.abs(getDnaAmountAt(0.24) - 3) < 1e-9);
+  assert.equal(getDnaAmountAt(0.5), 4);
+  assert.equal(getDnaAmountAt(0.94), 4);
+  assert.equal(getDnaAmountAt(1), 2);
 });
 
 test("index.html contains all DOM IDs referenced by src/app.ts and matching asset versions", () => {

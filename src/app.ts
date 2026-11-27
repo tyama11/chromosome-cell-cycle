@@ -1,5 +1,5 @@
 import { CELL_PHASES, clampProgress, getPhaseAt } from "./phases.js";
-import { renderCellCycle } from "./renderer.js";
+import { GRAPH_PAD, renderCellCycle, renderDnaGraph } from "./renderer.js";
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -15,6 +15,12 @@ if (!ctx) {
   throw new Error("2D canvas context is not available");
 }
 
+const graphCanvas = byId<HTMLCanvasElement>("dna-graph-canvas");
+const graphCtx = graphCanvas.getContext("2d");
+if (!graphCtx) {
+  throw new Error("2D canvas context for DNA graph is not available");
+}
+
 const phaseCategoryEl = byId<HTMLElement>("phase-category");
 const phaseTitleEl = byId<HTMLElement>("phase-title");
 const dnaBadgeEl = byId<HTMLElement>("dna-badge");
@@ -24,7 +30,9 @@ const phasePointsEl = byId<HTMLUListElement>("phase-points");
 const phasePillsEl = byId<HTMLElement>("phase-pills");
 const timelineSlider = byId<HTMLInputElement>("timeline-slider");
 const btnPrev = byId<HTMLButtonElement>("btn-prev");
+const btnStepBack = byId<HTMLButtonElement>("btn-step-back");
 const btnPlay = byId<HTMLButtonElement>("btn-play");
+const btnStepFwd = byId<HTMLButtonElement>("btn-step-fwd");
 const btnNext = byId<HTMLButtonElement>("btn-next");
 const btnReset = byId<HTMLButtonElement>("btn-reset");
 const btnLoop = byId<HTMLButtonElement>("btn-loop");
@@ -56,15 +64,27 @@ for (const phase of CELL_PHASES) {
 }
 
 function resizeCanvas(): void {
-  const rect = canvas.parentElement?.getBoundingClientRect();
-  if (!rect) return;
   const dpr = window.devicePixelRatio || 1;
-  const w = Math.max(320, Math.floor(rect.width));
-  const h = Math.max(240, Math.floor(rect.height));
-  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const rect = canvas.parentElement?.getBoundingClientRect();
+  if (rect) {
+    const w = Math.max(320, Math.floor(rect.width));
+    const h = Math.max(200, Math.floor(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  const gRect = graphCanvas.getBoundingClientRect();
+  if (gRect.width > 0 && gRect.height > 0) {
+    const gw = Math.max(280, Math.floor(gRect.width));
+    const gh = Math.max(80, Math.floor(gRect.height));
+    if (graphCanvas.width !== gw * dpr || graphCanvas.height !== gh * dpr) {
+      graphCanvas.width = gw * dpr;
+      graphCanvas.height = gh * dpr;
+      graphCtx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
   }
 }
 
@@ -73,6 +93,10 @@ function draw(): void {
   const w = canvas.width / dpr;
   const h = canvas.height / dpr;
   renderCellCycle(ctx!, { progress, width: w, height: h });
+
+  const gw = graphCanvas.width / dpr;
+  const gh = graphCanvas.height / dpr;
+  renderDnaGraph(graphCtx!, { progress, width: gw, height: gh });
 }
 
 function updateUI(): void {
@@ -145,7 +169,44 @@ btnPlay.addEventListener("click", () => {
 });
 
 btnPrev.addEventListener("click", () => stepPhase(-1));
+btnStepBack.addEventListener("click", () => {
+  progress = clampProgress(progress - 0.03);
+  updateUI();
+  draw();
+});
+btnStepFwd.addEventListener("click", () => {
+  progress = clampProgress(progress + 0.03);
+  updateUI();
+  draw();
+});
 btnNext.addEventListener("click", () => stepPhase(1));
+
+// DNAグラフ上のクリック・ドラッグで時間を移動
+let isDraggingGraph = false;
+function seekFromGraphEvent(e: PointerEvent): void {
+  const rect = graphCanvas.getBoundingClientRect();
+  const plotW = Math.max(40, rect.width - GRAPH_PAD.left - GRAPH_PAD.right);
+  const relX = e.clientX - rect.left - GRAPH_PAD.left;
+  progress = clampProgress(relX / plotW);
+  updateUI();
+  draw();
+}
+
+graphCanvas.addEventListener("pointerdown", (e) => {
+  isDraggingGraph = true;
+  graphCanvas.setPointerCapture(e.pointerId);
+  seekFromGraphEvent(e);
+});
+graphCanvas.addEventListener("pointermove", (e) => {
+  if (!isDraggingGraph) return;
+  seekFromGraphEvent(e);
+});
+graphCanvas.addEventListener("pointerup", () => {
+  isDraggingGraph = false;
+});
+graphCanvas.addEventListener("pointercancel", () => {
+  isDraggingGraph = false;
+});
 
 btnReset.addEventListener("click", () => {
   isPlaying = false;

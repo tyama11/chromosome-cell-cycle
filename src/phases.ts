@@ -148,3 +148,18 @@ export function clampProgress(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(1, value));
 }
+
+/**
+ * 細胞周期の進行度 (0..1) に応じた 1細胞あたりのDNA量 (2..4) を返す
+ */
+export function getDnaAmountAt(progress: number): number {
+  const p = clampProgress(progress);
+  if (p < 0.14) return 2;
+  if (p < 0.34) {
+    // S期: 2C -> 4C
+    return 2 + ((p - 0.14) / (0.34 - 0.14)) * 2;
+  }
+  if (p < 0.94) return 4;
+  // 細胞質分裂: 4C -> 2C
+  return 4 - ((p - 0.94) / (1.0 - 0.94)) * 2;
+}

@@ -1,3 +1,5 @@
+import { CELL_PHASES, getDnaAmountAt } from "./phases.js";
+
                                 
                             
                          
@@ -423,5 +425,142 @@ function drawChromatid(
   ctx.roundRect(x - thickness / 2, y - halfLen, thickness, halfLen * 2, thickness / 2);
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
+}
+
+export const GRAPH_PAD = {
+  left: 48,
+  right: 16,
+  top: 22,
+  bottom: 24,
+}         ;
+
+/**
+ * 1細胞あたりのDNA量グラフを描画する（progress に応じて左から線が伸びる）
+ */
+export function renderDnaGraph(
+  ctx                          ,
+  { progress, width, height }               
+)       {
+  ctx.clearRect(0, 0, width, height);
+
+  const plotX = GRAPH_PAD.left;
+  const plotW = Math.max(40, width - GRAPH_PAD.left - GRAPH_PAD.right);
+  const plotY = GRAPH_PAD.top;
+  const plotH = Math.max(30, height - GRAPH_PAD.top - GRAPH_PAD.bottom);
+
+  const xAt = (p        ) => plotX + p * plotW;
+  const yAt = (dna        ) => plotY + plotH - ((dna - 1.5) / 3.0) * plotH; // 1.5C..4.5C を表示範囲に
+
+  ctx.save();
+
+  // 1. 各フェーズの背景帯とラベル
+  ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
+
+  for (const phase of CELL_PHASES) {
+    const x1 = xAt(phase.start);
+    const x2 = xAt(phase.end);
+    const isMitosis = phase.category !== "間期";
+    ctx.fillStyle = isMitosis ? "rgba(124, 58, 237, 0.06)" : "rgba(13, 148, 136, 0.05)";
+    ctx.fillRect(x1, plotY, x2 - x1, plotH);
+
+    // 区切り線
+    if (phase.start > 0) {
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x1, plotY);
+      ctx.lineTo(x1, plotY + plotH);
+      ctx.stroke();
+    }
+
+    // 上部ラベル
+    const label = phase.shortName.replace("細胞質分裂", "分裂");
+    ctx.fillStyle = "#475569";
+    ctx.fillText(label, (x1 + x2) / 2, plotY - 4);
+  }
+
+  // 2. 横軸・縦軸グリッド (2C, 4C)
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (const level of [2, 4]) {
+    const y = yAt(level);
+    ctx.strokeStyle = "rgba(100, 116, 139, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(plotX, y);
+    ctx.lineTo(plotX + plotW, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "700 11px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(`${level}C`, plotX - 8, y);
+  }
+
+  // 枠線
+  ctx.strokeStyle = "#CBD5E1";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(plotX, plotY, plotW, plotH);
+
+  // 3. 進行度に応じたDNA量ライン（0 -> progress）
+  const pClamped = Math.max(0, Math.min(1, progress));
+  const steps = Math.max(2, Math.ceil(pClamped * 160));
+
+  // 塗りつぶしエリア
+  ctx.beginPath();
+  ctx.moveTo(xAt(0), plotY + plotH);
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * pClamped;
+    ctx.lineTo(xAt(t), yAt(getDnaAmountAt(t)));
+  }
+  ctx.lineTo(xAt(pClamped), plotY + plotH);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(0, 107, 95, 0.14)";
+  ctx.fill();
+
+  // 実線
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * pClamped;
+    const px = xAt(t);
+    const py = yAt(getDnaAmountAt(t));
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = "#006B5F";
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  // 4. 現在位置マーカー
+  const curX = xAt(pClamped);
+  const curY = yAt(getDnaAmountAt(pClamped));
+
+  ctx.strokeStyle = "#F59E0B";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(curX, plotY);
+  ctx.lineTo(curX, plotY + plotH);
+  ctx.stroke();
+
+  ctx.fillStyle = "#F59E0B";
+  ctx.beginPath();
+  ctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 下部タイトル
+  ctx.fillStyle = "#475569";
+  ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillText("時間（細胞周期の進行）", plotX + plotW / 2, plotY + plotH + 6);
+
   ctx.restore();
 }

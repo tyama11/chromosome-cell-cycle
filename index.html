@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>細胞周期と染色体の複製・分配アニメーション</title>
-  <link rel="stylesheet" href="style.css?v=20261127-1" />
+  <link rel="stylesheet" href="style.css?v=20261127-2" />
 </head>
 <body>
   <header class="header">
@@ -30,6 +30,13 @@
         <canvas id="cycle-canvas"></canvas>
       </div>
 
+      <div class="dna-graph-wrap" aria-label="細胞あたりのDNA量グラフ">
+        <div class="dna-graph-header">
+          <span class="dna-graph-title">1細胞あたりのDNA量の変化（グラフをクリック/ドラッグで時間移動）</span>
+        </div>
+        <canvas id="dna-graph-canvas"></canvas>
+      </div>
+
       <div class="controls-bar">
         <div class="phase-pills" id="phase-pills" role="tablist" aria-label="細胞周期の時期"></div>
 
@@ -46,9 +53,11 @@
 
         <div class="transport-row">
           <div class="transport-group">
-            <button type="button" id="btn-prev" class="ctrl-btn" title="前の時期 (←)">⏮ 前へ</button>
+            <button type="button" id="btn-prev" class="ctrl-btn" title="前の時期 (←)">⏮ 前の時期</button>
+            <button type="button" id="btn-step-back" class="ctrl-btn" title="少し戻す">◀ 戻す</button>
             <button type="button" id="btn-play" class="ctrl-btn primary" title="再生/一時停止 (Space)">▶ 再生</button>
-            <button type="button" id="btn-next" class="ctrl-btn" title="次の時期 (→)">次へ ⏭</button>
+            <button type="button" id="btn-step-fwd" class="ctrl-btn" title="少し進める">進む ▶</button>
+            <button type="button" id="btn-next" class="ctrl-btn" title="次の時期 (→)">次の時期 ⏭</button>
             <button type="button" id="btn-reset" class="ctrl-btn" title="最初に戻す">↺ リセット</button>
           </div>
           <div class="transport-group">
@@ -90,6 +99,6 @@
     </aside>
   </main>
 
-  <script type="module" src="js/app.js?v=20261127-1"></script>
+  <script type="module" src="js/app.js?v=20261127-2"></script>
 </body>
 </html>
