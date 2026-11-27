@@ -227,7 +227,7 @@ function drawSpindleAndCentrosomes(
     ctx.globalAlpha = spindleAlpha * 0.45;
     ctx.strokeStyle = "#64748B";
     ctx.lineWidth = 1.5;
-    const offsets = [-0.42, -0.15, 0.15, 0.42];
+    const offsets = [-0.32, 0, 0.32];
     for (const oy of offsets) {
       const targetY = cy + oy * r;
       ctx.beginPath();
@@ -270,31 +270,10 @@ function drawSpindleAndCentrosomes(
 const CHROMOSOMES                            = [
   {
     id: 0,
-    length: 0.34,
-    thickness: 10,
-    interphaseOffset: { x: -0.22, y: -0.22, angle: -0.35 },
-    metaphaseY: -0.42,
-  },
-  {
-    id: 1,
-    length: 0.34,
-    thickness: 10,
-    interphaseOffset: { x: 0.2, y: -0.18, angle: 0.4 },
-    metaphaseY: -0.14,
-  },
-  {
-    id: 2,
-    length: 0.22,
-    thickness: 9,
-    interphaseOffset: { x: -0.18, y: 0.2, angle: 0.25 },
-    metaphaseY: 0.14,
-  },
-  {
-    id: 3,
-    length: 0.22,
-    thickness: 9,
-    interphaseOffset: { x: 0.22, y: 0.22, angle: -0.3 },
-    metaphaseY: 0.42,
+    length: 0.62,
+    thickness: 16,
+    interphaseOffset: { x: 0, y: 0, angle: -0.2 },
+    metaphaseY: 0,
   },
 ];
 

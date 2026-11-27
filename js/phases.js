@@ -22,7 +22,7 @@ export const CELL_PHASES                       = [
     start: 0.0,
     end: 0.16,
     dnaAmount: "1",
-    chromosomeState: "4本（各1本鎖）",
+    chromosomeState: "1本（二本鎖：赤＋赤）",
     summary: "細胞が成長し、次のDNA複製に向けた準備をする時期です。",
     points: [
       "1本の染色体は、元々のDNAの二本鎖（赤＋赤）からなっています。",
@@ -52,10 +52,10 @@ export const CELL_PHASES                       = [
     start: 0.38,
     end: 0.5,
     dnaAmount: "2",
-    chromosomeState: "4本（各2本の染色分体）",
+    chromosomeState: "1本（2本の染色分体：赤＋青）",
     summary: "DNAの複製が完了し、細胞分裂（M期）に入るための最終準備をします。",
     points: [
-      "すべての染色体が、「元の鎖（赤）＋新しい鎖（青）」からなる2本1組の姉妹染色分体になっています。",
+      "複製された染色体が、「元の鎖（赤）＋新しい鎖（青）」からなる2本1組の姉妹染色分体になっています。",
       "中心体が2つに分かれ、分裂の準備が整います。",
     ],
   },
@@ -112,7 +112,7 @@ export const CELL_PHASES                       = [
     start: 0.88,
     end: 1.0,
     dnaAmount: "2 → 1",
-    chromosomeState: "2つの核形成・細胞質分裂",
+    chromosomeState: "各娘細胞に1本ずつ（赤＋青）",
     summary: "両極に核膜が再形成され、最後に細胞質分裂によって2つの娘細胞に分かれます。",
     points: [
       "両極の娘細胞には、すべての染色体が「元の鎖（赤）＋新しい鎖（青）」の状態で受け継がれます。",
